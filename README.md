@@ -4,7 +4,7 @@ A mobile web version of the departure board, map, and trip planner powered by Tr
 
 ## Running
 
-From this folder, run `python -m http.server 8080` and open http://localhost:8080.
+Go to portal-pasazera.smothhg.workers.dev 
 To install on an iPhone, host the contents of the folder on an HTTPS host, such as Cloudflare Pages.
 In Safari, tap "Share" → "Add to Home Screen".
 
