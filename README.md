@@ -4,15 +4,16 @@ Live app: https://portal-4u.smothhg.workers.dev
 
 The board includes a delayed-only filter. Settings let you disable interface animations and glass highlights. Preferences are saved on the device.
 
-Мобильная веб-версия табло, карты и планировщика на базе Transitous и MapLibre.
+A mobile web version of the departure board, map, and trip planner powered by Transitous and MapLibre.
 
-## Запуск
+## Running
 
-Из этой папки выполните `python -m http.server 8080` и откройте http://localhost:8080.
-Для установки на iPhone разместите содержимое папки на HTTPS-хостинге, например Cloudflare Pages.
-В Safari выберите «Поделиться» → «На экран Домой».
+Go to portal-4u.smothhg.workers.dev
 
-Сервисный работник сохраняет оболочку приложения и последнее табло для офлайн-доступа.
-Карта, поиск и планировщик требуют сети. Позиции и скорость поездов рассчитываются по расписанию.
+To install on an iPhone, host the contents of the folder on an HTTPS host, such as Cloudflare Pages.
+In Safari, tap "Share" → "Add to Home Screen".
 
-MapLibre GL JS распространяется по лицензии BSD-3-Clause. Лицензия находится в `vendor/LICENSE.txt`.
+The service worker caches the app shell and the latest departure board for offline access.
+The map, search, and planner require an internet connection. Train positions and speeds are calculated based on the schedule.
+
+MapLibre GL JS is distributed under the BSD-3-Clause license. The license can be found in `vendor/LICENSE.txt`.
