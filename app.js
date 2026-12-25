@@ -4,7 +4,7 @@ const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('pp:'+k))??d}catch
 function save(k,v){try{localStorage.setItem('pp:'+k,JSON.stringify(v))}catch{}}
 const initial={id:'pl-Polish-Trains_33605',name:'Warszawa Centralna',lat:52.22884,lon:21.003275};
 let station=read('station',initial),stars=read('stars',[]),pairs=read('pairs',[]),from=station,to={id:'pl-Polish-Trains_80416',name:'Kraków Główny',lat:50.06842,lon:19.947678};
-let lang=read('lang','ru'),tab=0,revision=0,board=[],operator='',actual=true,map,refresh,details=0,viaTime='';
+let lang=read('lang','en'),tab=0,revision=0,board=[],operator='',actual=true,delayedOnly=read('delayedOnly',false),map,refresh,details=0,viaTime='';
 const words=[
 'Табло|Tablica|Board','Карта|Mapa|Map','Планер|Planer|Planner','Сохранено|Zapisane|Saved','Настройки|Ustawienia|Settings',
 'Отправления|Odjazdy|Departures','Станция или город|Stacja lub miasto|Station or city','Все|Wszystkie|All','По факту|Faktyczny|Actual','По расписанию|Rozkład|Scheduled','Платф.|Peron|Platform','Вовремя|Punktualnie|On time','Отменён|Odwołany|Cancelled','Нет данных|Brak danych|No data','Неизвестно|Nieznana przyczyna opóźnienia|Unknown','мин|min|min','Обновить|Odśwież|Refresh','Избранное|Ulubione|Favourite','Поиск…|Szukam…|Searching…','Откуда|Skąd|From','Куда|Dokąd|To','Найти маршрут|Szukaj połączeń|Find trips','Пересадки|Przesiadki|Transfers','Сохранить маршрут|Zapisz trasę|Save route','Станции|Stacje|Stations','Маршруты|Trasy|Routes','Язык|Język|Language','Цвет акцента|Kolor akcentu|Accent colour','Закрыть|Zamknij|Close','Поделиться|Udostępnij|Share','Короткая пересадка|Krótka przesiadka|Short transfer','Пешком|Pieszo|Walk','Удалить|Usuń|Remove','Нет связи. Повторите позже.|Brak połączenia. Spróbuj później.|Offline. Try later.','Время на этом устройстве|Czas urządzenia|Device time','По расписанию · средняя скорость участка|Według rozkładu · średnia na odcinku|Timetable · section average','км/ч|km/h|km/h','Позиции по расписанию|Pozycje wg rozkładu|Timetable positions','Нет доступа к геопозиции|Brak lokalizacji|Location unavailable','Моя позиция|Moja pozycja|My location','Выберите станцию из списка|Wybierz stację z listy|Select a station from the list','Нет отправлений|Brak odjazdów|No departures','Активные рейсы|Aktywne kursy|Active trips','Остановки|Przystanki|Stops','Время Варшавы|Czas warszawski|Warsaw time','Добавлено|Zapisano|Saved','Нет рейсов в этой области|Brak kursów w tym obszarze|No trips in this area','Показать на карте|Pokaż na mapie|Show on map','Расписание|Rozkład|Scheduled','Сеть недоступна, показан кэш|Brak sieci, dane z pamięci|Offline, showing cached data','Дата и время|Data i godzina|Date and time','Ближайшая станция не выбрана|Nie wybrano stacji|No station selected'];
@@ -46,16 +46,17 @@ function trainCard(x,i){
 function showBoard(){
  const ops=[...new Set(board.map(carrier))];if(!ops.includes(operator))operator='';
  $('#filters').innerHTML='<div class="strip">'+[8,9].map(n=>'<button class="'+(actual===(n===8)?'active':'')+'" data-sort="'+n+'">'+t(n)+'</button>').join('')+'</div>'+(ops.length>1?'<div class="strip">'+['',...ops].map(o=>'<button class="'+(operator===o?'active':'')+'" data-op="'+esc(o)+'">'+esc(o||t(7))+'</button>').join('')+'</div>':'');
- $('#filters').onclick=e=>{const d=e.target.dataset;if(d.sort)actual=d.sort==='8';else if('op'in d)operator=d.op;else return;showBoard()};
+ $('#filters').insertAdjacentHTML('beforeend','<div class="strip"><button aria-pressed="'+delayedOnly+'" data-delayed="1" class="'+(delayedOnly?'active':'')+'">'+label('delayed')+'</button></div>');
+ $('#filters').onclick=e=>{const d=e.target.dataset;if(d.sort)actual=d.sort==='8';else if('op'in d)operator=d.op;else if(d.delayed){delayedOnly=!delayedOnly;save('delayedOnly',delayedOnly)}else return;showBoard()};
  const order=x=>Date.parse(actual?x.place.departure:x.place.scheduledDeparture||x.place.departure);
- const rows=board.filter(x=>!operator||carrier(x)===operator).sort((a,b)=>order(a)-order(b));
+ const rows=board.filter(x=>(!operator||carrier(x)===operator)&&(!delayedOnly||Date.parse(x.place.departure)>Date.parse(x.place.scheduledDeparture))).sort((a,b)=>order(a)-order(b));
  $('#list').innerHTML='<div class="stats"><h2>'+t(5)+' · '+rows.length+'</h2><small>'+t(44)+'</small></div>'+(rows.map(trainCard).join('')||'<p class="note">'+t(41)+'</p>');
  $('#list').onclick=e=>{const b=e.target.closest('[data-index]');if(b)trip(rows[b.dataset.index])}
 }
 function selectStation(x){station=x;operator='';save('station',x);go(0)}
 function home(){
  const fav=stars.some(s=>s.id===station.id);
- main.innerHTML='<header><div class="grow"><div class="kicker">Portal Pasażera</div><h1>'+esc(station.name)+'</h1></div>'+btn(5,16,'refresh')+btn(3,17,'star',fav)+'</header><small id="source" role="status">'+t(18)+'</small>'+field('station',6)+'<div id="filters"></div><div id="list"></div>';
+ main.innerHTML='<header><div class="grow"><div class="kicker">Portal 4u</div><h1>'+esc(station.name)+'</h1></div>'+btn(5,16,'refresh')+btn(3,17,'star',fav)+'</header><small id="source" role="status">'+t(18)+'</small>'+field('station',6)+'<div id="filters"></div><div id="list"></div>';
  search('station',null,6,selectStation);
  $('#star').onclick=()=>{stars=fav?stars.filter(x=>x.id!==station.id):[station,...stars];save('stars',stars);go(0)};
  let seq=0;const rev=revision;
@@ -116,8 +117,23 @@ function saved(){
  else if(j){[from,to]=pairs[i];viaTime='';go(2,true)}else selectStation(stars[i])}
 }
 const accents=['#63deff','#65edc5','#c6a9ff','#88afff','#ffca68','#ff9ec5'];
+const appearanceWords={
+ motion:{ru:'Анимации интерфейса',pl:'Animacje interfejsu',en:'Interface animations'},
+ glass:{ru:'Стеклянные блики',pl:'Refleksy szkła',en:'Glass highlights'},
+ delayed:{ru:'Только с опозданием',pl:'Tylko opóźnione',en:'Delayed only'}
+};
+const label=k=>appearanceWords[k][lang];
+function applyAppearance(){
+ document.documentElement.classList.toggle('quiet-motion',!read('motion',true));
+ document.documentElement.classList.toggle('quiet-glass',!read('glass',true));
+}
+applyAppearance();
 function settings(){
- main.innerHTML='<h1>'+t(4)+'</h1><div class="card"><label>'+t(26)+'<select id="lang"><option value="ru">Русский</option><option value="pl">Polski</option><option value="en">English</option></select></label></div><div class="card">'+t(27)+'<div class="colors">'+accents.map((a,i)=>'<button aria-label="'+t(27)+' '+(i+1)+'" class="dot '+(a===read('accent',accents[1])?'chosen':'')+'" style="background:'+a+'"></button>').join('')+'</div></div><p class="note">Portal Pasażera · Web 1.0<br><a href="https://transitous.org/sources/">Transitous / MOTIS</a> · <a href="https://openfreemap.org/">OpenFreeMap</a></p>';
+ main.innerHTML='<h1>'+t(4)+'</h1><div class="card"><label>'+t(26)+'<select id="lang"><option value="ru">Русский</option><option value="pl">Polski</option><option value="en">English</option></select></label></div><div class="card">'+t(27)+'<div class="colors">'+accents.map((a,i)=>'<button aria-label="'+t(27)+' '+(i+1)+'" class="dot '+(a===read('accent',accents[1])?'chosen':'')+'" style="background:'+a+'"></button>').join('')+'</div></div><p class="note">Portal 4u · Web 1.0<br><a href="https://transitous.org/sources/">Transitous / MOTIS</a> · <a href="https://openfreemap.org/">OpenFreeMap</a></p>';
+ const controls=document.createElement('section');controls.className='card preferences';
+ controls.innerHTML=['motion','glass'].map(k=>'<label>'+label(k)+'<input type="checkbox" data-pref="'+k+'" '+(read(k,true)?'checked':'')+'></label>').join('');
+ main.querySelector('.note').before(controls);
+ controls.onchange=e=>{const k=e.target.dataset.pref;if(!k)return;save(k,e.target.checked);applyAppearance()};
  $('#lang').value=lang;$('#lang').onchange=e=>{lang=e.target.value;save('lang',lang);go(4)};
  document.querySelectorAll('.dot').forEach((el,i)=>el.onclick=()=>{save('accent',accents[i]);go(4)})
 }

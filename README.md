@@ -1,4 +1,8 @@
-# Portal Pasażera PWA
+# Portal 4u PWA
+
+Live app: https://portal-4u.smothhg.workers.dev
+
+The board includes a delayed-only filter. Settings let you disable interface animations and glass highlights. Preferences are saved on the device.
 
 Мобильная веб-версия табло, карты и планировщика на базе Transitous и MapLibre.
 

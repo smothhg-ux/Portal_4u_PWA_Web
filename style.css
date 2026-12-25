@@ -34,3 +34,10 @@ dialog::backdrop{background:#0005}dialog .row:first-child{margin-bottom:16px}
 a{color:var(--a)}.note{padding:16px 0;color:var(--muted);font-size:14px}
 @media(max-width:360px){.train{grid-template-columns:57px 1fr 44px;gap:6px}.time{font-size:19px}}
 .strip button{flex:none}.search svg{z-index:1;pointer-events:none}
+/* User-controlled appearance and reduced motion. */
+.preferences label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.preferences input{width:24px;min-height:24px;height:24px;accent-color:var(--a)}
+.quiet-glass body:before{display:none}
+.quiet-glass .glass,.quiet-glass .card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#18222c!important}
+.quiet-motion *, .quiet-motion *::before,.quiet-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
