@@ -51,6 +51,14 @@ function showBoard(){
  const order=x=>Date.parse(actual?x.place.departure:x.place.scheduledDeparture||x.place.departure);
  const rows=board.filter(x=>(!operator||carrier(x)===operator)&&(!delayedOnly||Date.parse(x.place.departure)>Date.parse(x.place.scheduledDeparture))).sort((a,b)=>order(a)-order(b));
  $('#list').innerHTML='<div class="stats"><h2>'+t(5)+' · '+rows.length+'</h2><small>'+t(44)+'</small></div>'+(rows.map(trainCard).join('')||'<p class="note">'+t(41)+'</p>');
+ if(rows.length){
+ const summary=document.createElement('details');summary.className='card pulse';
+ const counts=new Map();
+ for(const x of rows)counts.set(carrier(x),(counts.get(carrier(x))||0)+1);
+ summary.innerHTML='<summary>'+label('radar')+' · '+counts.size+'</summary>'+[...counts].sort((a,b)=>b[1]-a[1]).map(([op,n])=>'<button data-carrier="'+esc(op)+'">'+esc(op)+' <b>'+n+'</b><progress value="'+n+'" max="'+rows.length+'"></progress></button>').join('');
+ summary.onclick=e=>{const b=e.target.closest('button');if(b){operator=b.dataset.carrier;showBoard()}};
+ $('#list').querySelector('.stats').after(summary)
+ }
  $('#list').onclick=e=>{const b=e.target.closest('[data-index]');if(b)trip(rows[b.dataset.index])}
 }
 function selectStation(x){station=x;operator='';save('station',x);go(0)}
@@ -117,22 +125,59 @@ function saved(){
  else if(j){[from,to]=pairs[i];viaTime='';go(2,true)}else selectStation(stars[i])}
 }
 const accents=['#63deff','#65edc5','#c6a9ff','#88afff','#ffca68','#ff9ec5'];
+const palettes={Crystal:['#0b1017','#4788dc'],Obsidian:['#030507','#37414c'],Opal:['#161423','#cf79b8'],Glacier:['#081526','#398bd9'],Emerald:['#051816','#16bb86'],Cherry:['#190a14','#d52c52'],Nebula:['#100a22','#7750f3'],Sunset:['#1b1018','#ff852f']};
 const appearanceWords={
+ export:{en:'Export settings',pl:'Eksportuj ustawienia',ru:'Экспорт настроек'},
+ import:{en:'Import settings',pl:'Importuj ustawienia',ru:'Импорт настроек'},
+ invalid:{en:'Invalid settings file',pl:'Nieprawidłowy plik ustawień',ru:'Неверный файл настроек'},
+ theme:{ru:'Тема',pl:'Motyw',en:'Theme'},
+ radar:{ru:'Радар отправлений',pl:'Radar odjazdów',en:'Departure radar'},
+ other:{ru:'Другие',pl:'Pozostałe',en:'Other'},
  motion:{ru:'Анимации интерфейса',pl:'Animacje interfejsu',en:'Interface animations'},
  glass:{ru:'Стеклянные блики',pl:'Refleksy szkła',en:'Glass highlights'},
  delayed:{ru:'Только с опозданием',pl:'Tylko opóźnione',en:'Delayed only'}
 };
 const label=k=>appearanceWords[k][lang];
 function applyAppearance(){
+ const [base,glow]=palettes[read('theme','Crystal')]||palettes.Crystal;
+ document.documentElement.style.setProperty('--base',base);
+ document.documentElement.style.setProperty('--glow',glow);
+ document.querySelector('meta[name=theme-color]').content=base;
  document.documentElement.classList.toggle('quiet-motion',!read('motion',true));
  document.documentElement.classList.toggle('quiet-glass',!read('glass',true));
 }
 applyAppearance();
 function settings(){
- main.innerHTML='<h1>'+t(4)+'</h1><div class="card"><label>'+t(26)+'<select id="lang"><option value="ru">Русский</option><option value="pl">Polski</option><option value="en">English</option></select></label></div><div class="card">'+t(27)+'<div class="colors">'+accents.map((a,i)=>'<button aria-label="'+t(27)+' '+(i+1)+'" class="dot '+(a===read('accent',accents[1])?'chosen':'')+'" style="background:'+a+'"></button>').join('')+'</div></div><p class="note">Portal 4u · Web 1.0<br><a href="https://transitous.org/sources/">Transitous / MOTIS</a> · <a href="https://openfreemap.org/">OpenFreeMap</a></p>';
+ main.innerHTML='<h1>'+t(4)+'</h1><div class="card"><label>'+t(26)+'<select id="lang"><option value="ru">Русский</option><option value="pl">Polski</option><option value="en">English</option></select></label></div><div class="card">'+t(27)+'<div class="colors">'+accents.map((a,i)=>'<button aria-label="'+t(27)+' '+(i+1)+'" class="dot '+(a===read('accent',accents[1])?'chosen':'')+'" style="background:'+a+'"></button>').join('')+'</div></div><p class="note">Portal 4u · Web 3.0<br><a href="https://transitous.org/sources/">Transitous / MOTIS</a> · <a href="https://openfreemap.org/">OpenFreeMap</a></p>';
  const controls=document.createElement('section');controls.className='card preferences';
  controls.innerHTML=['motion','glass'].map(k=>'<label>'+label(k)+'<input type="checkbox" data-pref="'+k+'" '+(read(k,true)?'checked':'')+'></label>').join('');
+
  main.querySelector('.note').before(controls);
+ const menu=document.createElement('section');menu.className='card';
+ menu.innerHTML='<h2>'+label('theme')+'</h2><div class="themes">'+Object.entries(palettes).map(([name,[base,glow]])=>'<button data-palette="'+name+'" style="--swatch:'+glow+'" aria-pressed="'+(read('theme','Crystal')===name)+'">'+name+'</button>').join('')+'</div>';
+ controls.before(menu);
+ const backup=document.createElement('section');backup.className='card';
+ backup.innerHTML='<button id="backup">'+label('export')+'</button> <button id="restore">'+label('import')+'</button><input id="file" type="file" accept=".json,application/json" hidden><small role="status"></small>';
+ controls.after(backup);
+ $('#backup').onclick=()=>{
+ const link=document.createElement('a');
+ const data={version:1,lang,theme:read('theme','Crystal'),accent:read('accent',accents[1]),motion:read('motion',true),glass:read('glass',true),delayedOnly};
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+ link.download='Portal-4u.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ };
+ $('#restore').onclick=()=>$('#file').click();
+ $('#file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+ if(file.size>4096)throw Error();
+ const data=JSON.parse(await file.text());
+ if(data.version!==1||!['en','pl','ru'].includes(data.lang)||!Object.keys(palettes).includes(data.theme)||!accents.includes(data.accent)||!['motion','glass','delayedOnly'].every(k=>typeof data[k]==='boolean'))throw Error();
+ if(!backup.isConnected)return;
+ for(const k of ['lang','theme','accent','motion','glass','delayedOnly'])save(k,data[k]);
+ lang=data.lang;delayedOnly=data.delayedOnly;applyAppearance();go(4)
+ }catch{backup.querySelector('small').textContent=label('invalid');e.target.value=''}
+ };
+ menu.onclick=e=>{const key=e.target.dataset.palette;if(!key)return;save('theme',key);applyAppearance();menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===e.target)))};
  controls.onchange=e=>{const k=e.target.dataset.pref;if(!k)return;save(k,e.target.checked);applyAppearance()};
  $('#lang').value=lang;$('#lang').onchange=e=>{lang=e.target.value;save('lang',lang);go(4)};
  document.querySelectorAll('.dot').forEach((el,i)=>el.onclick=()=>{save('accent',accents[i]);go(4)})
@@ -161,19 +206,28 @@ function railInk(id){
 async function liveMap(){
  const rev=revision;
  main.innerHTML='<div id="map"></div><div class="maptools"><div>'+btn(8,39,'locate')+btn(5,16,'renew')+'</div><small class="glass" id="info">'+t(18)+'</small></div>';
- const info=$('#info');
+ let segments=[];const info=$('#info');
+ let company='';
+ const chips=document.createElement('div');chips.className='strip map-filter glass';
+ main.append(chips);
+ function drawFilters(){
+ chips.innerHTML=['','IC','KM','SKM','other'].map(k=>'<button data-company="'+k+'" aria-pressed="'+(k===company)+'" class="'+(k===company?'active':'')+'">'+(k==='other'?label('other'):k||t(7))+'</button>').join('')
+ }
+ drawFilters();
+ const visibleSegments=()=>company?segments.filter(s=>(/_PLK_(IC|KM|SKM)_/.exec(s.trips[0].tripId)?.[1]||'other')===company):segments;
  try{
  if(!window.maplibregl)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='./vendor/maplibre-gl.js';s.onload=ok;s.onerror=no;document.head.append(s)});
  if(rev!==revision)return;
  const m=map=new maplibregl.Map({container:'map',style:new URL('map-dark.json',location.href).href,center:[station.lon??21,station.lat??52.23],zoom:10.7,minZoom:5,maxPitch:0});
- let pos,seq=0,segments=[],timer,focus='',markers=[];
+ let pos,seq=0,timer,focus='',markers=[];
+ chips.onclick=e=>{if(!('company' in e.target.dataset))return;company=e.target.dataset.company;drawFilters();lines();paint();info.textContent=t(37)+' · '+markers.length};
  const canvas=document.createElement('canvas');canvas.style='position:absolute;inset:0;pointer-events:none;width:100%;height:100%';$('#map').append(canvas);
  function paint(){
  const d=Math.min(devicePixelRatio,2),w=canvas.clientWidth,h=canvas.clientHeight;
  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
  const c=canvas.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);markers=[];
  const now=Date.now();
- for(const seg of segments){
+ for(const seg of visibleSegments()){
  const loc=locate(seg,now);if(!loc)continue;
  const {x,y}=m.project(loc.point);if(x<-20||y<-20||x>w+20||y>h+20)continue;
  markers.push({x,y,seg,loc});c.save();c.translate(x,y);c.rotate(loc.angle-m.getBearing()*Math.PI/180);
@@ -182,7 +236,7 @@ async function liveMap(){
  for(let i=0;i<3;i++){c.beginPath();c.roundRect(i*9-14,-5,10,10,i===2?5:2);c.fill();c.stroke()}c.restore()
  }
  }
- function lines(){m.getSource('rail')?.setData({type:'FeatureCollection',features:segments.map(s=>({type:'Feature',properties:{chosen:!!s.trips.find(x=>x.tripId===focus)},geometry:{type:'LineString',coordinates:s.path}}))})}
+ function lines(){m.getSource('rail')?.setData({type:'FeatureCollection',features:visibleSegments().map(s=>({type:'Feature',properties:{chosen:!!s.trips.find(x=>x.tripId===focus)},geometry:{type:'LineString',coordinates:s.path}}))})}
  async function fetchArea(){
  if(rev!==revision)return;
  const id=++seq,b=m.getBounds(),now=Date.now();info.textContent=t(18);

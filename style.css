@@ -1,7 +1,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{color-scheme:dark;--a:#65edc5;--text:#f4f8ff;--muted:#acbbcc;--edge:#ffffff21;--glass:#1f2c3abd;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
 body{margin:0;background:#0b1017;color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 93% 2%,color-mix(in srgb,var(--a) 18%,transparent),transparent 44%),radial-gradient(ellipse at -25% 60%,#4788dc32,transparent 52%),linear-gradient(153deg,transparent 53%,#71e6ff10 53.2%,transparent 54%)}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 93% 2%,color-mix(in srgb,var(--a) 18%,transparent),transparent 44%),radial-gradient(ellipse at -25% 60%,color-mix(in srgb,var(--glow) 35%,transparent),transparent 52%),linear-gradient(153deg,transparent 53%,#71e6ff10 53.2%,transparent 54%)}
 main,dialog{max-width:680px;margin:auto;padding:calc(22px + var(--top)) 16px calc(118px + var(--bot))}
 button,input,select{font:inherit;color:inherit;min-width:0;border:0;border-radius:16px;padding:12px;background:#ffffff0c}
 button{cursor:pointer;touch-action:manipulation;font-weight:550}button:active{transform:scale(.97)}
@@ -41,3 +41,15 @@ a{color:var(--a)}.note{padding:16px 0;color:var(--muted);font-size:14px}
 .quiet-glass .glass,.quiet-glass .card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#18222c!important}
 .quiet-motion *, .quiet-motion *::before,.quiet-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+body{background:var(--base,#0b1017);transition:background .38s}
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.themes button{background:linear-gradient(120deg,color-mix(in srgb,var(--swatch) 40%,transparent),#ffffff08);border:1px solid var(--edge)}
+.themes button[aria-pressed=true]{border-color:var(--a)}
+.map-filter{position:fixed;bottom:calc(120px + var(--bot));max-width:94%;left:50%;transform:translateX(-50%);border-radius:28px;padding:5px}
+.pulse summary{cursor:pointer;color:var(--a);font-weight:600}
+.pulse button{display:block;width:100%;margin-top:8px;text-align:left}
+.pulse b{float:right}.pulse progress{display:block;width:100%;height:6px;accent-color:var(--a)}
+@media(prefers-reduced-motion:no-preference){html:not(.quiet-motion) dialog[open]{animation:lift .25s ease-out} @keyframes lift{from{transform:translateY(25px);opacity:0}}}
+
+@media(min-width:820px){#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#list .stats,#list .pulse{grid-column:1/-1}main:has(#list){max-width:1080px}#list .train{margin:0}}
